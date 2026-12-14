@@ -102,6 +102,87 @@
   <div class="sync-badge" id="syncStatus" onclick="loadData()">↻ Обновить</div>
 </header>
 
+.mr-tracker-card {
+  background: linear-gradient(145deg, #101822 0%, #0b1118 100%);
+  border: 1px solid rgba(200, 169, 110, 0.35);
+  border-radius: 14px;
+  padding: 16px;
+  margin-bottom: 16px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+}
+.mr-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 10px;
+}
+.mr-current-rank {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: #c8a96e;
+  letter-spacing: 0.5px;
+}
+.mr-next-info {
+  font-size: 0.82rem;
+  color: #5bc0de;
+  font-weight: 600;
+}
+.mr-bar-wrap {
+  position: relative;
+  height: 16px;
+  background: #070a0e;
+  border-radius: 8px;
+  border: 1px solid #1e2d3d;
+  overflow: hidden;
+  margin-bottom: 8px;
+}
+.mr-bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #3a8fb7 0%, #5bc0de 55%, #c8a96e 100%);
+  border-radius: 7px;
+  transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+  box-shadow: 0 0 12px rgba(91, 192, 222, 0.45);
+}
+.mr-ticks {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.68rem;
+  color: #6c8299;
+  margin-bottom: 12px;
+  user-select: none;
+}
+.mr-ticks span.active {
+  color: #c8a96e;
+  font-weight: 700;
+}
+.mr-stats-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  border-top: 1px solid #1a2634;
+  padding-top: 10px;
+  font-size: 0.8rem;
+}
+.mr-stat-box {
+  background: rgba(7, 10, 14, 0.6);
+  padding: 8px 10px;
+  border-radius: 8px;
+}
+.mr-stat-label {
+  color: #7f95ab;
+  font-size: 0.72rem;
+  display: block;
+  margin-bottom: 2px;
+}
+.mr-stat-val {
+  color: #e6eef8;
+  font-weight: 700;
+}
+.mr-stat-val.gold {
+  color: #c8a96e;
+}
+
+  
 <!-- 1. ПРОФИЛЬ И РУТИНА -->
 <div id="view-profile" class="view active">
   <div class="card">
