@@ -327,6 +327,7 @@
   }
 
   function renderProfile() {
+    renderMasteryBar();
     const statsEl = document.getElementById('profileStats');
     statsEl.innerHTML = '';
     appData.profile.slice(0, 6).forEach(r => {
@@ -434,6 +435,7 @@
   function toggleArsenal(arrIdx, sheetRow, val) {
     appData.arsenal[arrIdx][0] = val;
     renderArsenal();
+    renderMasteryBar();
     postCell('2. Арсенал (Мастерство)', sheetRow, 1, val);
   }
 
@@ -507,122 +509,97 @@
   }
 
 // Пороги общего опыта мастерства (Официальная таблица Warframe)
-const MR_THRESHOLDS = [
-  { rank: 26, label: 'Ранг 26', xp: 1690000 },
-  { rank: 27, label: 'Ранг 27', xp: 1822500 },
-  { rank: 28, label: 'Ранг 28', xp: 1960000 },
-  { rank: 29, label: 'Ранг 29', xp: 2102500 },
-  { rank: 30, label: 'Ранг 30 (Истинный Мастер)', xp: 2250000 },
-  { rank: 31, label: 'Легендарный 1', xp: 2397500 },
-  { rank: 32, label: 'Легендарный 2', xp: 2545000 },
-  { rank: 33, label: 'Легендарный 3', xp: 2692500 },
-  { rank: 34, label: 'Легендарный 4', xp: 2840000 },
-  { rank: 35, label: 'Легендарный 5', xp: 2987500 }
-];
+  function calculateMasteryProgress() {
+    const LR5_TARGET = 2987500;
+    const INITIAL_REMAINING = 1418396;
+    const START_XP = LR5_TARGET - INITIAL_REMAINING;
 
-function calculateMasteryProgress(appData) {
-  const LR5_TARGET = 2987500;
-  // Твой реальный стартовый остаток из профиля (1 418 396 XP)
-  const INITIAL_REMAINING = 1418396;
-  const START_XP = LR5_TARGET - INITIAL_REMAINING; // 1 569 104 XP
+    const RANK_STEPS = [
+      { rank: 26, label: 'Ранг 26', xp: START_XP },
+      { rank: 27, label: 'Ранг 27', xp: START_XP + 132500 },
+      { rank: 28, label: 'Ранг 28', xp: START_XP + 270000 },
+      { rank: 29, label: 'Ранг 29', xp: START_XP + 412500 },
+      { rank: 30, label: 'Ранг 30 (Истинный Мастер)', xp: START_XP + 560000 },
+      { rank: 31, label: 'Легендарный 1', xp: START_XP + 707500 },
+      { rank: 32, label: 'Легендарный 2', xp: START_XP + 855000 },
+      { rank: 33, label: 'Легендарный 3', xp: START_XP + 1002500 },
+      { rank: 34, label: 'Легендарный 4', xp: START_XP + 1150000 },
+      { rank: 35, label: 'Легендарный 5', xp: LR5_TARGET }
+    ];
 
-  // Пороги пересчитаны относительно твоей реальной стартовой точки
-  const RANK_STEPS = [
-    { rank: 26, label: 'Ранг 26', xp: START_XP },
-    { rank: 27, label: 'Ранг 27', xp: START_XP + 132500 },
-    { rank: 28, label: 'Ранг 28', xp: START_XP + 270000 },
-    { rank: 29, label: 'Ранг 29', xp: START_XP + 412500 },
-    { rank: 30, label: 'Ранг 30 (Истинный Мастер)', xp: START_XP + 560000 },
-    { rank: 31, label: 'Легендарный 1', xp: START_XP + 707500 },
-    { rank: 32, label: 'Легендарный 2', xp: START_XP + 855000 },
-    { rank: 33, label: 'Легендарный 3', xp: START_XP + 1002500 },
-    { rank: 34, label: 'Легендарный 4', xp: START_XP + 1150000 },
-    { rank: 35, label: 'Легендарный 5', xp: LR5_TARGET }
-  ];
+    const profileRow = (appData.profile || []).find(r => r[0] === 'Очков до LR 5');
+    const baseRemaining = profileRow ? Number(String(profileRow[1]).replace(/\s+/g, '')) : INITIAL_REMAINING;
 
-  const profileRow = (appData.profile || []).find(r => r[0] === 'Очков до LR 5');
-  const baseRemaining = profileRow ? Number(String(profileRow[1]).replace(/\s+/g, '')) : INITIAL_REMAINING;
+    const earnedFromArsenal = (appData.arsenal || []).reduce((sum, item) => {
+      const isMastered = item[0] === true || item[0] === 'TRUE';
+      const points = Number(item[4]) || 0;
+      return isMastered ? sum + points : sum;
+    }, 0);
 
-  const earnedFromArsenal = (appData.arsenal || []).reduce((sum, item) => {
-    const isMastered = item[0] === true || item[0] === 'TRUE';
-    const points = Number(item[4]) || 0;
-    return isMastered ? sum + points : sum;
-  }, 0);
+    const currentTotalXP = Math.min(LR5_TARGET, (LR5_TARGET - baseRemaining) + earnedFromArsenal);
+    const remainingToLR5 = Math.max(0, LR5_TARGET - currentTotalXP);
 
-  const currentTotalXP = Math.min(LR5_TARGET, (LR5_TARGET - baseRemaining) + earnedFromArsenal);
-  const remainingToLR5 = Math.max(0, LR5_TARGET - currentTotalXP);
+    let currentStage = RANK_STEPS[0];
+    let nextStage = RANK_STEPS[1];
 
-  let currentStage = RANK_STEPS[0];
-  let nextStage = RANK_STEPS[1];
-
-  for (let i = 0; i < RANK_STEPS.length; i++) {
-    if (currentTotalXP >= RANK_STEPS[i].xp) {
-      currentStage = RANK_STEPS[i];
-      nextStage = RANK_STEPS[i + 1] || RANK_STEPS[i];
+    for (let i = 0; i < RANK_STEPS.length; i++) {
+      if (currentTotalXP >= RANK_STEPS[i].xp) {
+        currentStage = RANK_STEPS[i];
+        nextStage = RANK_STEPS[i + 1] || RANK_STEPS[i];
+      }
     }
+
+    const xpToNextRank = Math.max(0, nextStage.xp - currentTotalXP);
+    const totalPercent = Math.min(100, Math.max(0, ((currentTotalXP - START_XP) / (LR5_TARGET - START_XP)) * 100));
+
+    return {
+      remainingToLR5,
+      currentLabel: currentStage.label,
+      nextLabel: nextStage.label,
+      xpToNextRank,
+      totalPercent: totalPercent.toFixed(1),
+      currentRankNum: currentStage.rank
+    };
   }
 
-  const xpToNextRank = Math.max(0, nextStage.xp - currentTotalXP);
-  const totalPercent = Math.min(100, Math.max(0, ((currentTotalXP - START_XP) / (LR5_TARGET - START_XP)) * 100));
+  function renderMasteryBar() {
+    const container = document.getElementById('mrTrackerContainer');
+    if (!container || !appData) return;
 
-  return {
-    currentTotalXP,
-    remainingToLR5,
-    earnedFromArsenal,
-    currentLabel: currentStage.label,
-    nextLabel: nextStage.label,
-    xpToNextRank,
-    totalPercent: totalPercent.toFixed(1),
-    currentRankNum: currentStage.rank
-  };
-}
+    const stats = calculateMasteryProgress();
+    const ticks = [
+      { r: 26, t: '26' }, { r: 27, t: '27' }, { r: 28, t: '28' },
+      { r: 29, t: '29' }, { r: 30, t: '30' }, { r: 31, t: 'Л1' },
+      { r: 32, t: 'Л2' }, { r: 33, t: 'Л3' }, { r: 34, t: 'Л4' }, { r: 35, t: 'Л5' }
+    ];
 
+    const ticksHTML = ticks.map(tick =>
+      `<span class="${stats.currentRankNum >= tick.r ? 'active' : ''}">${tick.t}</span>`
+    ).join('');
 
-function renderMasteryBarHTML(appData) {
-  const stats = calculateMasteryProgress(appData);
-  const ticks = [
-    { r: 26, t: '26' }, { r: 27, t: '27' }, { r: 28, t: '28' },
-    { r: 29, t: '29' }, { r: 30, t: '30' }, { r: 31, t: 'Л1' },
-    { r: 32, t: 'Л2' }, { r: 33, t: 'Л3' }, { r: 34, t: 'Л4' }, { r: 35, t: 'Л5' }
-  ];
-
-  const ticksHTML = ticks.map(tick =>
-    `<span class="${stats.currentRankNum >= tick.r ? 'active' : ''}">${tick.t}</span>`
-  ).join('');
-
-  return `
-    <div class="mr-tracker-card">
-      <div class="mr-header">
-        <span class="mr-current-rank">${stats.currentLabel}</span>
-        <span class="mr-next-info">${stats.totalPercent}% до Л5</span>
-      </div>
-      <div class="mr-bar-wrap">
-        <div class="mr-bar-fill" style="width: ${stats.totalPercent}%"></div>
-      </div>
-      <div class="mr-ticks">${ticksHTML}</div>
-      <div class="mr-stats-grid">
-        <div class="mr-stat-box">
-          <span class="mr-stat-label">До ${stats.nextLabel}</span>
-          <span class="mr-stat-val">${stats.xpToNextRank.toLocaleString('ru-RU')} XP</span>
+    container.innerHTML = `
+      <div class="mr-tracker-card">
+        <div class="mr-header">
+          <span class="mr-current-rank">${stats.currentLabel}</span>
+          <span class="mr-next-info">${stats.totalPercent}% до Л5</span>
         </div>
-        <div class="mr-stat-box">
-          <span class="mr-stat-label">Осталось до Легенды 5</span>
-          <span class="mr-stat-val gold">${stats.remainingToLR5.toLocaleString('ru-RU')} XP</span>
+        <div class="mr-bar-wrap">
+          <div class="mr-bar-fill" style="width: ${stats.totalPercent}%"></div>
+        </div>
+        <div class="mr-ticks">${ticksHTML}</div>
+        <div class="mr-stats-grid">
+          <div class="mr-stat-box">
+            <span class="mr-stat-label">До ${stats.nextLabel}</span>
+            <span class="mr-stat-val">${stats.xpToNextRank.toLocaleString('ru-RU')} XP</span>
+          </div>
+          <div class="mr-stat-box">
+            <span class="mr-stat-label">Осталось до Легенды 5</span>
+            <span class="mr-stat-val gold">${stats.remainingToLR5.toLocaleString('ru-RU')} XP</span>
+          </div>
         </div>
       </div>
-    </div>
-  `;
-}
-function updateMasteryTrackerUI() {
-  const container = document.getElementById('mrTrackerContainer');
-  if (!container) return;
-  const source = typeof appData !== 'undefined' ? appData : (typeof data !== 'undefined' ? data : null);
-  if (source) {
-    container.innerHTML = renderMasteryBarHTML(source);
+    `;
   }
-}
-
-setInterval(updateMasteryTrackerUI, 1000);
 
 </script>
 </body>
