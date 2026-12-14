@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Tenno OS">
+  <title>Warframe Tenno OS</title>
+  
+
+  <style>
+    :root {
+      --bg: #070a0e;
+      --bg-grad: radial-gradient(circle at top center, #111b27 0%, #070a0e 70%);
+      --card: rgba(16, 24, 34, 0.88);
+      --card-solid: #101822;
+      --gold: #c8a96e;
+      --cyan: #5bc0de;
+      --cyan-glow: rgba(91, 192, 222, 0.18);
+      --text: #dce6f0;
+      --muted: #6e859c;
+      --border: #223244;
+      --border-light: #354e68;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: var(--bg); background-image: var(--bg-grad); background-attachment: fixed; color: var(--text); padding-bottom: 78px; -webkit-tap-highlight-color: transparent; }
+    
+    header { position: sticky; top: 0; z-index: 20; background: rgba(7, 10, 14, 0.9); backdrop-filter: blur(12px); padding: 14px 16px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+    header h1 { font-size: 16px; letter-spacing: 2px; color: var(--text); text-transform: uppercase; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+    header h1::before { content: '◈'; color: var(--cyan); font-size: 14px; }
+    .sync-badge { font-size: 11px; padding: 4px 10px; border-radius: 3px; background: rgba(16, 24, 34, 0.9); color: var(--cyan); border: 1px solid var(--border-light); letter-spacing: 0.5px; cursor: pointer; }
+
+    .view { display: none; padding: 14px; animation: fadeIn 0.2s ease; }
+    .view.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+    .card { background: var(--card); border: 1px solid var(--border); border-top: 1px solid var(--border-light); border-radius: 4px; padding: 14px; margin-bottom: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.5); }
+    .card-title { font-size: 12px; text-transform: uppercase; color: var(--cyan); letter-spacing: 1.4px; margin-bottom: 12px; font-weight: 600; display: flex; justify-content: space-between; border-bottom: 1px solid var(--border); padding-bottom: 6px; }
+    .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .stat-box { background: rgba(8, 12, 18, 0.75); padding: 10px; border-radius: 3px; border: 1px solid var(--border); border-left: 2px solid var(--cyan); }
+    .stat-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.4px; }
+    .stat-val { font-size: 15px; font-weight: 600; color: var(--text); margin-top: 3px; }
+
+    .inline-edit { display: flex; gap: 6px; margin-top: 8px; }
+    .inline-edit input { width: 100%; background: #070a0e; border: 1px solid var(--border-light); color: var(--text); padding: 7px 9px; border-radius: 3px; font-size: 14px; outline: none; }
+    .inline-edit input:focus { border-color: var(--cyan); }
+    .btn { background: rgba(91, 192, 222, 0.14); color: var(--cyan); border: 1px solid var(--cyan); padding: 7px 14px; border-radius: 3px; font-weight: 600; font-size: 12px; letter-spacing: 1px; text-transform: uppercase; cursor: pointer; }
+    .btn:active { background: var(--cyan); color: #070a0e; }
+
+    .row-item { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid rgba(34, 50, 68, 0.6); }
+    .row-item:last-child { border-bottom: none; }
+    .row-item input[type="checkbox"] { appearance: none; -webkit-appearance: none; width: 18px; height: 18px; border: 1px solid var(--border-light); background: #070a0e; border-radius: 2px; flex-shrink: 0; cursor: pointer; position: relative; }
+    .row-item input[type="checkbox"]:checked { background: var(--cyan-glow); border-color: var(--cyan); }
+    .row-item input[type="checkbox"]:checked::after { content: '✓'; position: absolute; color: var(--cyan); font-size: 13px; font-weight: bold; left: 3px; top: -1px; }
+    .row-info { flex: 1; }
+    .row-main { font-size: 14px; font-weight: 500; color: var(--text); }
+    .row-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .done-text { text-decoration: line-through; color: #47586b; }
+
+    .acc-header { background: var(--card); border: 1px solid var(--border); border-left: 3px solid var(--border-light); border-radius: 3px; padding: 13px 14px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; cursor: pointer; }
+    .acc-header.open { border-bottom-left-radius: 0; border-bottom-right-radius: 0; margin-bottom: 0; border-color: var(--border-light); border-left-color: var(--cyan); background: #141e2b; }
+    .acc-title { font-weight: 600; font-size: 13px; letter-spacing: 0.6px; text-transform: uppercase; color: var(--text); }
+    .acc-count { font-size: 12px; background: #070a0e; padding: 3px 8px; border-radius: 2px; color: var(--gold); border: 1px solid var(--border); font-weight: 600; }
+    .acc-body { display: none; background: rgba(10, 15, 22, 0.95); border: 1px solid var(--border-light); border-top: none; border-bottom-left-radius: 3px; border-bottom-right-radius: 3px; padding: 6px 14px; margin-bottom: 10px; }
+    .acc-body.open { display: block; }
+
+    .filter-bar { display: flex; gap: 8px; margin-bottom: 12px; }
+    .filter-bar input { flex: 1; background: var(--card-solid); border: 1px solid var(--border-light); color: var(--text); padding: 9px 12px; border-radius: 3px; font-size: 13px; outline: none; }
+    .filter-bar input:focus { border-color: var(--cyan); }
+    .toggle-btn { background: var(--card-solid); border: 1px solid var(--border-light); color: var(--muted); padding: 0 12px; border-radius: 3px; font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; cursor: pointer; }
+    .toggle-btn.active { border-color: var(--cyan); color: var(--cyan); background: var(--cyan-glow); }
+
+    select.rank-select { background: #070a0e; color: var(--gold); border: 1px solid var(--border-light); padding: 6px 8px; border-radius: 3px; font-weight: 600; font-size: 12px; outline: none; }
+
+    nav { position: fixed; bottom: 0; left: 0; right: 0; background: rgba(7, 10, 14, 0.96); backdrop-filter: blur(12px); border-top: 1px solid var(--border-light); display: flex; justify-content: space-around; padding: 8px 0 14px; z-index: 30; }
+    nav button { background: none; border: none; color: var(--muted); font-size: 10px; letter-spacing: 0.8px; text-transform: uppercase; display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer; }
+    nav button.active { color: var(--cyan); font-weight: 600; text-shadow: 0 0 10px rgba(91, 192, 222, 0.4); }
+    nav button span.ico { font-size: 17px; }
+
+    #authScreen { position: fixed; inset: 0; background: var(--bg); background-image: var(--bg-grad); z-index: 100; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 24px; }
+    #authScreen input { background: var(--card-solid); border: 1px solid var(--cyan); color: var(--text); font-size: 22px; text-align: center; letter-spacing: 6px; padding: 12px; width: 200px; border-radius: 3px; margin: 16px 0; outline: none; }
+  </style>
+
+</head>
+<body>
+
+<div id="authScreen">
+  <h2 style="color:var(--text); letter-spacing:3px; font-weight:600;">TENNO OS <span style="color:var(--cyan);">//</span> ДОСТУП</h2>
+  <p style="color:var(--muted); font-size:12px; letter-spacing:1px; text-transform:uppercase; margin-top:6px;">Авторизация Орбитера</p>
+  <input type="password" id="pinInput" maxlength="8" placeholder="••••">
+  <button class="btn" onclick="savePin()">Синхронизировать</button>
+</div>
+
+
+<header>
+  <h1>Tenno OS <span style="font-size:11px; color:var(--muted);">v3.5</span></h1>
+  <div class="sync-badge" id="syncStatus" onclick="loadData()">↻ Обновить</div>
+</header>
+
+<!-- 1. ПРОФИЛЬ И РУТИНА -->
+<div id="view-profile" class="view active">
+  <div class="card">
+    <div class="card-title">Статус Мастерства (RiannonQ1#408)</div>
+    <div class="stat-grid" id="profileStats"></div>
+    <div class="stat-grid" style="margin-top:10px;">
+      <div class="stat-box">
+        <div class="stat-label">Платина</div>
+        <div class="inline-edit">
+          <input type="number" id="platInput">
+          <button class="btn" onclick="updateCurrency(8, 'platInput')">ОК</button>
+        </div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">Дукаты</div>
+        <div class="inline-edit">
+          <input type="number" id="ducatInput">
+          <button class="btn" onclick="updateCurrency(9, 'ducatInput')">ОК</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Ежедневная и еженедельная рутина</div>
+    <div id="routineList"></div>
+  </div>
+</div>
+
+<!-- 2. АРСЕНАЛ (АККОРДЕОНЫ) -->
+<div id="view-arsenal" class="view">
+  <div class="filter-bar">
+    <input type="text" id="arsenalSearch" placeholder="Поиск оружия или фрейма..." oninput="renderArsenal()">
+    <button class="toggle-btn" id="showDoneBtn" onclick="toggleShowDone()">Показать освоенное</button>
+  </div>
+  <div id="arsenalAccordions"></div>
+</div>
+
+<!-- 3. СИНДИКАТЫ -->
+<div id="view-syndicates" class="view">
+  <div class="card">
+    <div class="card-title">Ранги Синдикатов и Хабов</div>
+    <div id="syndicateList"></div>
+  </div>
+</div>
+
+<!-- 4. ГЕЛЬМИНТ -->
+<div id="view-helminth" class="view">
+  <div class="card">
+    <div class="card-title">Гельминт: Неизученные способности</div>
+    <div id="helminthList"></div>
+  </div>
+</div>
+
+<!-- 5. ПРЕСЕТЫ -->
+<div id="view-presets" class="view">
+  <div id="presetsList"></div>
+</div>
+
+<nav>
+  <button class="active" onclick="switchTab('profile', this)"><span class="ico">◈</span>Профиль</button>
+  <button onclick="switchTab('arsenal', this)"><span class="ico">⚔</span>Арсенал</button>
+  <button onclick="switchTab('syndicates', this)"><span class="ico">⚑</span>Синдикаты</button>
+  <button onclick="switchTab('helminth', this)"><span class="ico">✺</span>Гельминт</button>
+  <button onclick="switchTab('presets', this)"><span class="ico">❖</span>Пресеты</button>
+</nav>
+
+<script>
+  const API_URL = 'https://script.google.com/macros/s/AKfycbxCFVx4uN0VrvRnxmvZxVMO6deO2-RdJWAMelqA57Q60onYseZRLv0ixg-hFcIz6e38/exec';
+  let appData = null;
+  let showDone = false;
+  let openAccordions = {};
+
+  const RANKS = ['-2', '-1', '0', '1', '2', '3', '3 (Макс)', '4', '5 (Макс)', 'Активен'];
+
+  window.onload = () => {
+    const savedPin = localStorage.getItem('warframe_pin');
+    if (savedPin) {
+      document.getElementById('authScreen').style.display = 'none';
+      loadData();
+    }
+  };
+
+  function savePin() {
+    const pin = document.getElementById('pinInput').value.trim();
+    if (!pin) return;
+    localStorage.setItem('warframe_pin', pin);
+    document.getElementById('authScreen').style.display = 'none';
+    loadData();
+  }
+
+  function switchTab(tab, btn) {
+    document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+    document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+    document.getElementById('view-' + tab).classList.add('active');
+    btn.classList.add('active');
+  }
+
+  async function loadData() {
+    const badge = document.getElementById('syncStatus');
+    badge.textContent = '⏳ Синхронизация...';
+    const pin = localStorage.getItem('warframe_pin');
+    try {
+      const res = await fetch(`${API_URL}?pin=${encodeURIComponent(pin)}`);
+      const json = await res.json();
+      if (json.error) {
+        alert('Неверный PIN-код!');
+        localStorage.removeItem('warframe_pin');
+        location.reload();
+        return;
+      }
+      appData = json;
+      renderAll();
+      badge.textContent = '✓ Синхронизировано';
+    } catch (e) {
+      badge.textContent = '⚠ Ошибка сети';
+    }
+  }
+
+  function postCell(sheetName, row, col, value) {
+    const pin = localStorage.getItem('warframe_pin');
+    const badge = document.getElementById('syncStatus');
+    badge.textContent = '⏳ Сохранение...';
+    fetch(API_URL, {
+      method: 'POST',
+      mode: 'no-cors',
+      body: JSON.stringify({ pin, sheetName, row, col, value })
+    }).then(() => {
+      badge.textContent = '✓ Сохранено';
+    });
+  }
+
+  function renderAll() {
+    renderProfile();
+    renderArsenal();
+    renderSyndicates();
+    renderHelminth();
+    renderPresets();
+  }
+
+  function renderProfile() {
+    const statsEl = document.getElementById('profileStats');
+    statsEl.innerHTML = '';
+    appData.profile.slice(0, 6).forEach(r => {
+      statsEl.innerHTML += `
+        <div class="stat-box">
+          <div class="stat-label">${r[0]}</div>
+          <div class="stat-val">${typeof r[1] === 'number' ? r[1].toLocaleString('ru-RU') : r[1]}</div>
+        </div>`;
+    });
+    document.getElementById('platInput').value = appData.profile[6][1];
+    document.getElementById('ducatInput').value = appData.profile[7][1];
+
+    const routEl = document.getElementById('routineList');
+    routEl.innerHTML = '';
+    appData.routine.forEach((r, idx) => {
+      const checked = r[0] === true;
+      routEl.innerHTML += `
+        <div class="row-item">
+          <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleRoutine(${idx}, this.checked)">
+          <div class="row-info">
+            <div class="row-main ${checked ? 'done-text' : ''}">[${r[1]}] ${r[2]}</div>
+            <div class="row-sub">${r[3]}</div>
+          </div>
+        </div>`;
+    });
+  }
+
+  function toggleRoutine(idx, val) {
+    appData.routine[idx][0] = val;
+    renderProfile();
+    postCell('1. Профиль и Рутина', idx + 12, 1, val);
+  }
+
+  function updateCurrency(rowNum, inputId) {
+    const val = Number(document.getElementById(inputId).value) || 0;
+    postCell('1. Профиль и Рутина', rowNum, 2, val);
+  }
+
+  function toggleShowDone() {
+    showDone = !showDone;
+    document.getElementById('showDoneBtn').classList.toggle('active', showDone);
+    renderArsenal();
+  }
+
+  function renderArsenal() {
+    const container = document.getElementById('arsenalAccordions');
+    const query = document.getElementById('arsenalSearch').value.toLowerCase();
+    container.innerHTML = '';
+
+    const baseMap = {};
+    appData.arsenalBase.forEach(b => { baseMap[b[0]] = { base: Number(b[1]), total: Number(b[2]) }; });
+
+    const grouped = {};
+    const newlyMastered = {};
+
+    appData.arsenal.forEach((row, idx) => {
+      const [done, cat, name, tag, pts] = row;
+      if (!grouped[cat]) { grouped[cat] = []; newlyMastered[cat] = 0; }
+      if (done) newlyMastered[cat]++;
+      grouped[cat].push({ done, cat, name, tag, pts, sheetRow: idx + 2 });
+    });
+
+    for (const [cat, items] of Object.entries(grouped)) {
+      const info = baseMap[cat] || { base: 0, total: items.length };
+      const currentMastered = info.base + newlyMastered[cat];
+
+      const filtered = items.filter(it => {
+        if (!showDone && it.done) return false;
+        if (query && !it.name.toLowerCase().includes(query)) return false;
+        return true;
+      });
+
+      if (query && filtered.length === 0) continue;
+
+      const isOpen = !!openAccordions[cat] || query.length > 0;
+
+      let listHtml = '';
+      filtered.forEach(it => {
+        listHtml += `
+          <div class="row-item">
+            <input type="checkbox" ${it.done ? 'checked' : ''} onchange="toggleArsenal(${it.sheetRow - 2}, ${it.sheetRow}, this.checked)">
+            <div class="row-info">
+              <div class="row-main ${it.done ? 'done-text' : ''}">${it.name}</div>
+              <div class="row-sub">${it.tag} • +${it.pts} MR</div>
+            </div>
+          </div>`;
+      });
+
+      if (!listHtml) listHtml = '<div style="padding:10px 0; color:var(--muted); font-size:13px;">Все позиции в этой категории освоены!</div>';
+
+      container.innerHTML += `
+        <div class="acc-header ${isOpen ? 'open' : ''}" onclick="toggleAcc('${cat}')">
+          <span class="acc-title">${cat}</span>
+          <span class="acc-count">${currentMastered} / ${info.total}</span>
+        </div>
+        <div class="acc-body ${isOpen ? 'open' : ''}">${listHtml}</div>`;
+    }
+  }
+
+  function toggleAcc(cat) {
+    openAccordions[cat] = !openAccordions[cat];
+    renderArsenal();
+  }
+
+  function toggleArsenal(arrIdx, sheetRow, val) {
+    appData.arsenal[arrIdx][0] = val;
+    renderArsenal();
+    postCell('2. Арсенал (Мастерство)', sheetRow, 1, val);
+  }
+
+  function renderSyndicates() {
+    const el = document.getElementById('syndicateList');
+    el.innerHTML = '';
+    appData.syndicates.forEach((s, idx) => {
+      const [loc, name, rank, note] = s;
+      const options = RANKS.map(r => `<option value="${r}" ${String(rank) === r ? 'selected' : ''}>${r}</option>`).join('');
+      el.innerHTML += `
+        <div class="row-item">
+          <div class="row-info">
+            <div class="row-main">${name}</div>
+            <div class="row-sub">${loc} • ${note}</div>
+          </div>
+          <select class="rank-select" onchange="changeSyndicate(${idx}, this.value)">${options}</select>
+        </div>`;
+    });
+  }
+
+  function changeSyndicate(idx, newRank) {
+    appData.syndicates[idx][2] = newRank;
+    postCell('3. Синдикаты', idx + 2, 3, newRank);
+  }
+
+  function renderHelminth() {
+    const el = document.getElementById('helminthList');
+    el.innerHTML = '';
+    appData.helminth.forEach((h, idx) => {
+      const [done, frame, status, note] = h;
+      const isAlert = status.includes('[А|НГ]');
+      el.innerHTML += `
+        <div class="row-item">
+          <input type="checkbox" ${done ? 'checked' : ''} onchange="toggleHelminth(${idx}, this.checked)">
+          <div class="row-info">
+            <div class="row-main ${done ? 'done-text' : ''}" style="${isAlert && !done ? 'color:#f87171;' : ''}">${frame}</div>
+            <div class="row-sub">${status} — ${note}</div>
+          </div>
+        </div>`;
+    });
+  }
+
+  function toggleHelminth(idx, val) {
+    appData.helminth[idx][0] = val;
+    renderHelminth();
+    postCell('4. Гельминт и Пресеты', idx + 9, 1, val);
+  }
+
+  function renderPresets() {
+    const el = document.getElementById('presetsList');
+    el.innerHTML = '';
+    appData.presets.forEach((p, idx) => {
+      const isOpen = !!openAccordions['preset_' + idx];
+      el.innerHTML += `
+        <div class="acc-header ${isOpen ? 'open' : ''}" onclick="togglePresetAcc('preset_${idx}')">
+          <span class="acc-title">${p[0]}</span>
+          <span class="acc-count">${p[1].split('|')[0].trim()}</span>
+        </div>
+        <div class="acc-body ${isOpen ? 'open' : ''}" style="padding:12px;">
+          <div style="font-size:13px; margin-bottom:6px;"><strong style="color:var(--gold);">Сборка:</strong> ${p[1]}</div>
+          <div style="font-size:13px; margin-bottom:6px;"><strong style="color:var(--cyan);">Осколки:</strong> ${p[2]}</div>
+          <div style="font-size:13px; margin-bottom:6px;"><strong style="color:#a78bfa;">Оружие:</strong> ${p[3]}</div>
+          <div style="font-size:12px; color:var(--muted); line-height:1.4;">${p[4]}</div>
+        </div>`;
+    });
+  }
+
+  function togglePresetAcc(key) {
+    openAccordions[key] = !openAccordions[key];
+    renderPresets();
+  }
+</script>
+</body>
+</html>
