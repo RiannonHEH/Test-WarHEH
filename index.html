@@ -521,12 +521,12 @@ const MR_THRESHOLDS = [
 ];
 
 function calculateMasteryProgress(appData) {
-  const LR5_TARGET = 2987500;
-  // Читаем базовый остаток до LR 5 из профиля (по умолчанию 1 418 396)
+  const START_XP = 1690000; // Порог 26 ранга (начало шкалы)
+  const LR5_TARGET = 2987500; // Порог Легендарного 5 (конец шкалы)
+  
   const profileRow = (appData.profile || []).find(r => r[0] === 'Очков до LR 5');
   const baseRemaining = profileRow ? Number(String(profileRow[1]).replace(/\s+/g, '')) : 1418396;
 
-  // Суммируем очки за все отмеченные галочкой предметы в листе Арсенал
   const earnedFromArsenal = (appData.arsenal || []).reduce((sum, item) => {
     const isMastered = item[0] === true || item[0] === 'TRUE';
     const points = Number(item[4]) || 0;
@@ -536,9 +536,8 @@ function calculateMasteryProgress(appData) {
   const currentTotalXP = Math.min(LR5_TARGET, (LR5_TARGET - baseRemaining) + earnedFromArsenal);
   const remainingToLR5 = Math.max(0, LR5_TARGET - currentTotalXP);
 
-  // Определяем текущий и следующий ранг
   let currentStage = MR_THRESHOLDS[0];
-  let nextStage = MR_THRESHOLDS[MR_THRESHOLDS.length - 1];
+  let nextStage = MR_THRESHOLDS[1];
 
   for (let i = 0; i < MR_THRESHOLDS.length; i++) {
     if (currentTotalXP >= MR_THRESHOLDS[i].xp) {
@@ -548,7 +547,8 @@ function calculateMasteryProgress(appData) {
   }
 
   const xpToNextRank = Math.max(0, nextStage.xp - currentTotalXP);
-  const totalPercent = Math.min(100, Math.max(0, (currentTotalXP / LR5_TARGET) * 100));
+  // Считаем процент пути именно на отрезке от 26 ранга до Легенды 5
+  const totalPercent = Math.min(100, Math.max(0, ((currentTotalXP - START_XP) / (LR5_TARGET - START_XP)) * 100));
 
   return {
     currentTotalXP,
@@ -561,6 +561,7 @@ function calculateMasteryProgress(appData) {
     currentRankNum: currentStage.rank
   };
 }
+
 
 function renderMasteryBarHTML(appData) {
   const stats = calculateMasteryProgress(appData);
