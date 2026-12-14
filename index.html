@@ -82,26 +82,8 @@
 
     #authScreen { position: fixed; inset: 0; background: var(--bg); background-image: var(--bg-grad); z-index: 100; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 24px; }
     #authScreen input { background: var(--card-solid); border: 1px solid var(--cyan); color: var(--text); font-size: 22px; text-align: center; letter-spacing: 6px; padding: 12px; width: 200px; border-radius: 3px; margin: 16px 0; outline: none; }
-  </style>
-<link rel="apple-touch-icon" href="icon.png">
-<link rel="icon" type="image/png" href="icon.png">
 
-</head>
-<body>
-
-<div id="authScreen">
-  <h2 style="color:var(--text); letter-spacing:3px; font-weight:600;">TENNO OS <span style="color:var(--cyan);">//</span> ДОСТУП</h2>
-  <p style="color:var(--muted); font-size:12px; letter-spacing:1px; text-transform:uppercase; margin-top:6px;">Авторизация Орбитера</p>
-  <input type="password" id="pinInput" maxlength="8" placeholder="••••">
-  <button class="btn" onclick="savePin()">Синхронизировать</button>
-</div>
-
-
-<header>
-  <h1>Tenno OS <span style="font-size:11px; color:var(--muted);">v3.5</span></h1>
-  <div class="sync-badge" id="syncStatus" onclick="loadData()">↻ Обновить</div>
-</header>
-
+    /* === ШКАЛА ПРОГРЕССА МАСТЕРСТВА ДО ЛЕГЕНДАРНОГО 5 === */
 .mr-tracker-card {
   background: linear-gradient(145deg, #101822 0%, #0b1118 100%);
   border: 1px solid rgba(200, 169, 110, 0.35);
@@ -182,9 +164,30 @@
   color: #c8a96e;
 }
 
-  
+    
+  </style>
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" type="image/png" href="icon.png">
+
+</head>
+<body>
+
+<div id="authScreen">
+  <h2 style="color:var(--text); letter-spacing:3px; font-weight:600;">TENNO OS <span style="color:var(--cyan);">//</span> ДОСТУП</h2>
+  <p style="color:var(--muted); font-size:12px; letter-spacing:1px; text-transform:uppercase; margin-top:6px;">Авторизация Орбитера</p>
+  <input type="password" id="pinInput" maxlength="8" placeholder="••••">
+  <button class="btn" onclick="savePin()">Синхронизировать</button>
+</div>
+
+
+<header>
+  <h1>Tenno OS <span style="font-size:11px; color:var(--muted);">v3.5</span></h1>
+  <div class="sync-badge" id="syncStatus" onclick="loadData()">↻ Обновить</div>
+</header>
+
 <!-- 1. ПРОФИЛЬ И РУТИНА -->
 <div id="view-profile" class="view active">
+  <div id="mrTrackerContainer"></div>
   <div class="card">
     <div class="card-title">Статус Мастерства (RiannonQ1#408)</div>
     <div class="stat-grid" id="profileStats"></div>
@@ -502,6 +505,109 @@
     openAccordions[key] = !openAccordions[key];
     renderPresets();
   }
+
+// Пороги общего опыта мастерства (Официальная таблица Warframe)
+const MR_THRESHOLDS = [
+  { rank: 26, label: 'Ранг 26', xp: 1690000 },
+  { rank: 27, label: 'Ранг 27', xp: 1822500 },
+  { rank: 28, label: 'Ранг 28', xp: 1960000 },
+  { rank: 29, label: 'Ранг 29', xp: 2102500 },
+  { rank: 30, label: 'Ранг 30 (Истинный Мастер)', xp: 2250000 },
+  { rank: 31, label: 'Легендарный 1', xp: 2397500 },
+  { rank: 32, label: 'Легендарный 2', xp: 2545000 },
+  { rank: 33, label: 'Легендарный 3', xp: 2692500 },
+  { rank: 34, label: 'Легендарный 4', xp: 2840000 },
+  { rank: 35, label: 'Легендарный 5', xp: 2987500 }
+];
+
+function calculateMasteryProgress(appData) {
+  const LR5_TARGET = 2987500;
+  // Читаем базовый остаток до LR 5 из профиля (по умолчанию 1 418 396)
+  const profileRow = (appData.profile || []).find(r => r[0] === 'Очков до LR 5');
+  const baseRemaining = profileRow ? Number(String(profileRow[1]).replace(/\s+/g, '')) : 1418396;
+
+  // Суммируем очки за все отмеченные галочкой предметы в листе Арсенал
+  const earnedFromArsenal = (appData.arsenal || []).reduce((sum, item) => {
+    const isMastered = item[0] === true || item[0] === 'TRUE';
+    const points = Number(item[4]) || 0;
+    return isMastered ? sum + points : sum;
+  }, 0);
+
+  const currentTotalXP = Math.min(LR5_TARGET, (LR5_TARGET - baseRemaining) + earnedFromArsenal);
+  const remainingToLR5 = Math.max(0, LR5_TARGET - currentTotalXP);
+
+  // Определяем текущий и следующий ранг
+  let currentStage = MR_THRESHOLDS[0];
+  let nextStage = MR_THRESHOLDS[MR_THRESHOLDS.length - 1];
+
+  for (let i = 0; i < MR_THRESHOLDS.length; i++) {
+    if (currentTotalXP >= MR_THRESHOLDS[i].xp) {
+      currentStage = MR_THRESHOLDS[i];
+      nextStage = MR_THRESHOLDS[i + 1] || MR_THRESHOLDS[i];
+    }
+  }
+
+  const xpToNextRank = Math.max(0, nextStage.xp - currentTotalXP);
+  const totalPercent = Math.min(100, Math.max(0, (currentTotalXP / LR5_TARGET) * 100));
+
+  return {
+    currentTotalXP,
+    remainingToLR5,
+    earnedFromArsenal,
+    currentLabel: currentStage.label,
+    nextLabel: nextStage.label,
+    xpToNextRank,
+    totalPercent: totalPercent.toFixed(1),
+    currentRankNum: currentStage.rank
+  };
+}
+
+function renderMasteryBarHTML(appData) {
+  const stats = calculateMasteryProgress(appData);
+  const ticks = [
+    { r: 26, t: '26' }, { r: 27, t: '27' }, { r: 28, t: '28' },
+    { r: 29, t: '29' }, { r: 30, t: '30' }, { r: 31, t: 'Л1' },
+    { r: 32, t: 'Л2' }, { r: 33, t: 'Л3' }, { r: 34, t: 'Л4' }, { r: 35, t: 'Л5' }
+  ];
+
+  const ticksHTML = ticks.map(tick =>
+    `<span class="${stats.currentRankNum >= tick.r ? 'active' : ''}">${tick.t}</span>`
+  ).join('');
+
+  return `
+    <div class="mr-tracker-card">
+      <div class="mr-header">
+        <span class="mr-current-rank">${stats.currentLabel}</span>
+        <span class="mr-next-info">${stats.totalPercent}% до Л5</span>
+      </div>
+      <div class="mr-bar-wrap">
+        <div class="mr-bar-fill" style="width: ${stats.totalPercent}%"></div>
+      </div>
+      <div class="mr-ticks">${ticksHTML}</div>
+      <div class="mr-stats-grid">
+        <div class="mr-stat-box">
+          <span class="mr-stat-label">До ${stats.nextLabel}</span>
+          <span class="mr-stat-val">${stats.xpToNextRank.toLocaleString('ru-RU')} XP</span>
+        </div>
+        <div class="mr-stat-box">
+          <span class="mr-stat-label">Осталось до Легенды 5</span>
+          <span class="mr-stat-val gold">${stats.remainingToLR5.toLocaleString('ru-RU')} XP</span>
+        </div>
+      </div>
+    </div>
+  `;
+}
+function updateMasteryTrackerUI() {
+  const container = document.getElementById('mrTrackerContainer');
+  if (!container) return;
+  const source = typeof appData !== 'undefined' ? appData : (typeof data !== 'undefined' ? data : null);
+  if (source) {
+    container.innerHTML = renderMasteryBarHTML(source);
+  }
+}
+
+setInterval(updateMasteryTrackerUI, 1000);
+
 </script>
 </body>
 </html>
